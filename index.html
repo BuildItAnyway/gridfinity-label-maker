@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gridfinity Label Maker</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: #f5f5f5;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: #2c3e50;
+            color: white;
+            padding: 20px 30px;
+        }
+
+        .header h1 {
+            font-size: 24px;
+            margin-bottom: 5px;
+        }
+
+        .header p {
+            font-size: 14px;
+            opacity: 0.8;
+        }
+
+        .content {
+            display: grid;
+            grid-template-columns: 350px 1fr;
+            min-height: 600px;
+        }
+
+        .controls {
+            background: #ecf0f1;
+            padding: 30px;
+            border-right: 1px solid #ddd;
+        }
+
+        .preview-area {
+            padding: 30px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .control-group {
+            margin-bottom: 25px;
+        }
+
+        .control-group label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #2c3e50;
+            font-size: 14px;
+        }
+
+        .control-group select,
+        .control-group input[type="text"],
+        .control-group input[type="number"] {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #bdc3c7;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+
+        .control-group input[type="text"]:focus,
+        .control-group input[type="number"]:focus,
+        .control-group select:focus {
+            outline: none;
+            border-color: #3498db;
+        }
+
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .checkbox-group input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+        }
+
+        .checkbox-group label {
+            margin: 0;
+            cursor: pointer;
+            font-weight: normal;
+        }
+
+        .text-inputs {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .text-input-item {
+            background: white;
+            padding: 12px;
+            border-radius: 4px;
+            border: 1px solid #ddd;
+        }
+
+        .text-input-item label {
+            display: block;
+            font-size: 12px;
+            color: #7f8c8d;
+            margin-bottom: 6px;
+            font-weight: 600;
+        }
+
+        .text-input-item input {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #bdc3c7;
+            border-radius: 3px;
+            font-size: 13px;
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            background: #3498db;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        button:hover {
+            background: #2980b9;
+        }
+
+        button:active {
+            transform: translateY(1px);
+        }
+
+        #preview {
+            border: 2px solid #ddd;
+            background: white;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .dimensions-info {
+            margin-top: 15px;
+            font-size: 13px;
+            color: #7f8c8d;
+            text-align: center;
+        }
+
+        .layer-legend {
+            margin-top: 20px;
+            padding: 15px;
+            background: #ecf0f1;
+            border-radius: 4px;
+            font-size: 13px;
+        }
+
+        .layer-legend h3 {
+            font-size: 14px;
+            margin-bottom: 10px;
+            color: #2c3e50;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 6px;
+        }
+
+        .legend-color {
+            width: 30px;
+            height: 3px;
+            border-radius: 2px;
+        }
+
+        @media (max-width: 900px) {
+            .content {
+                grid-template-columns: 1fr;
+            }
+
+            .controls {
+                border-right: none;
+                border-bottom: 1px solid #ddd;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Gridfinity Label Maker</h1>
+            <p>Generate SVG labels for laser cutting</p>
+        </div>
+
+        <div class="content">
+            <div class="controls">
+                <div class="control-group">
+                    <label for="labelType">Label Type</label>
+                    <select id="labelType">
+                        <option value="single">Single Width</option>
+                        <option value="dual">Dual Width</option>
+                        <option value="triple" selected>Triple Width</option>
+                    </select>
+                </div>
+
+                <div class="control-group" id="dividerControl" style="display: none;">
+                    <div class="checkbox-group">
+                        <input type="checkbox" id="hasDivider">
+                        <label for="hasDivider">Add divider line</label>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <label for="fontSize">Font Size (mm)</label>
+                    <input type="number" id="fontSize" value="4" min="1" max="8" step="0.5">
+                </div>
+
+                <div class="control-group">
+                    <label>Text Content</label>
+                    <div class="text-inputs" id="textInputs">
+                        <!-- Dynamic text inputs will be inserted here -->
+                    </div>
+                </div>
+
+                <button onclick="exportSVG()">Export SVG</button>
+
+                <div class="layer-legend">
+                    <h3>Layer Legend</h3>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #ff0000;"></div>
+                        <span>Outline - Cut layer</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #0000ff;"></div>
+                        <span>Dividers & Text - Engrave layer</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="preview-area">
+                <svg id="preview" width="800" height="200"></svg>
+                <div class="dimensions-info" id="dimensionsInfo"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Constants
+        const HEIGHT = 9; // mm
+        const TRIPLE_WIDTH = 119; // mm
+        const DUAL_WIDTH = (119 / 3) * 2; // mm
+        const SINGLE_WIDTH = 119 / 3; // mm
+        const DIVIDER_THICKNESS = 1.2; // mm
+        const SCALE = 6; // pixels per mm for preview
+
+        // State
+        let labelType = 'triple';
+        let hasDivider = false;
+        let texts = ['', '', ''];
+        let fontSize = 4;
+
+        // Initialize
+        function init() {
+            updateTextInputs();
+            updateDividerControl();
+            updatePreview();
+
+            // Event listeners
+            document.getElementById('labelType').addEventListener('change', (e) => {
+                labelType = e.target.value;
+                updateTextInputs();
+                updateDividerControl();
+                updatePreview();
+            });
+
+            document.getElementById('hasDivider').addEventListener('change', (e) => {
+                hasDivider = e.target.checked;
+                updateTextInputs();
+                updatePreview();
+            });
+
+            document.getElementById('fontSize').addEventListener('input', (e) => {
+                fontSize = parseFloat(e.target.value);
+                updatePreview();
+            });
+        }
+
+        function updateDividerControl() {
+            const dividerControl = document.getElementById('dividerControl');
+            if (labelType === 'dual') {
+                dividerControl.style.display = 'block';
+            } else {
+                dividerControl.style.display = 'none';
+                hasDivider = false;
+                document.getElementById('hasDivider').checked = false;
+            }
+        }
+
+        function updateTextInputs() {
+            const container = document.getElementById('textInputs');
+            container.innerHTML = '';
+
+            let sectionCount = 1;
+            if (labelType === 'triple') {
+                sectionCount = 3;
+            } else if (labelType === 'dual') {
+                sectionCount = hasDivider ? 2 : 1;
+            }
+
+            // Preserve existing text values
+            const newTexts = [];
+            for (let i = 0; i < sectionCount; i++) {
+                newTexts.push(texts[i] || '');
+            }
+            texts = newTexts;
+
+            for (let i = 0; i < sectionCount; i++) {
+                const div = document.createElement('div');
+                div.className = 'text-input-item';
+                div.innerHTML = `
+                    <label>Section ${i + 1}</label>
+                    <input type="text" data-index="${i}" value="${texts[i]}" placeholder="Enter text...">
+                `;
+                container.appendChild(div);
+
+                div.querySelector('input').addEventListener('input', (e) => {
+                    texts[e.target.dataset.index] = e.target.value;
+                    updatePreview();
+                });
+            }
+        }
+
+        function updatePreview() {
+            const svg = document.getElementById('preview');
+            const width = getWidth();
+
+            // Update SVG viewBox
+            const viewBoxWidth = width * SCALE;
+            const viewBoxHeight = HEIGHT * SCALE;
+            svg.setAttribute('viewBox', `0 0 ${viewBoxWidth} ${viewBoxHeight}`);
+            svg.setAttribute('width', viewBoxWidth);
+            svg.setAttribute('height', Math.min(viewBoxHeight, 200));
+
+            // Clear previous content
+            svg.innerHTML = '';
+
+            // Create groups for layers
+            const cutLayerGroup = createSVGElement('g', { id: 'cut-layer' });
+            const engraveLayerGroup = createSVGElement('g', { id: 'engrave-layer' });
+
+            // Draw outline (cut layer)
+            const outline = createSVGElement('rect', {
+                x: 0,
+                y: 0,
+                width: width * SCALE,
+                height: HEIGHT * SCALE,
+                fill: 'none',
+                stroke: '#ff0000',
+                'stroke-width': 0.5 * SCALE
+            });
+            cutLayerGroup.appendChild(outline);
+
+            // Draw dividers and text
+            const sections = getSections(width);
+            sections.forEach((section, index) => {
+                // Draw divider line (if not the first section)
+                if (index > 0) {
+                    const divider = createSVGElement('line', {
+                        x1: section.x * SCALE,
+                        y1: 0,
+                        x2: section.x * SCALE,
+                        y2: HEIGHT * SCALE,
+                        stroke: '#0000ff',
+                        'stroke-width': DIVIDER_THICKNESS * SCALE
+                    });
+                    engraveLayerGroup.appendChild(divider);
+                }
+
+                // Draw text
+                if (texts[index] && texts[index].trim()) {
+                    const textElement = createSVGElement('text', {
+                        x: (section.x + section.width / 2) * SCALE,
+                        y: (HEIGHT / 2) * SCALE,
+                        'text-anchor': 'middle',
+                        'dominant-baseline': 'middle',
+                        fill: '#0000ff',
+                        stroke: '#0000ff',
+                        'stroke-width': 0.1 * SCALE,
+                        'font-family': 'Arial, sans-serif',
+                        'font-size': fontSize * SCALE,
+                        'font-weight': 'bold'
+                    });
+                    textElement.textContent = texts[index];
+                    engraveLayerGroup.appendChild(textElement);
+                }
+            });
+
+            svg.appendChild(cutLayerGroup);
+            svg.appendChild(engraveLayerGroup);
+
+            // Update dimensions info
+            document.getElementById('dimensionsInfo').textContent =
+                `Dimensions: ${width.toFixed(2)} mm × ${HEIGHT} mm`;
+        }
+
+        function getSections(width) {
+            const sections = [];
+            let sectionCount = 1;
+            let sectionWidth = width;
+
+            if (labelType === 'triple') {
+                sectionCount = 3;
+                sectionWidth = width / 3;
+            } else if (labelType === 'dual' && hasDivider) {
+                sectionCount = 2;
+                sectionWidth = width / 2;
+            }
+
+            for (let i = 0; i < sectionCount; i++) {
+                sections.push({
+                    x: i * sectionWidth,
+                    width: sectionWidth
+                });
+            }
+
+            return sections;
+        }
+
+        function getWidth() {
+            switch (labelType) {
+                case 'single':
+                    return SINGLE_WIDTH;
+                case 'dual':
+                    return DUAL_WIDTH;
+                case 'triple':
+                    return TRIPLE_WIDTH;
+                default:
+                    return TRIPLE_WIDTH;
+            }
+        }
+
+        function createSVGElement(tag, attrs) {
+            const elem = document.createElementNS('http://www.w3.org/2000/svg', tag);
+            for (let key in attrs) {
+                elem.setAttribute(key, attrs[key]);
+            }
+            return elem;
+        }
+
+        function exportSVG() {
+            const width = getWidth();
+
+            // Create new SVG for export (in actual mm units)
+            const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+            svg.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+            svg.setAttribute('width', `${width}mm`);
+            svg.setAttribute('height', `${HEIGHT}mm`);
+            svg.setAttribute('viewBox', `0 0 ${width} ${HEIGHT}`);
+
+            // Create layers
+            const cutLayer = createSVGElement('g', {
+                id: 'CutLayer',
+                stroke: '#FF0000',
+                fill: 'none',
+                'stroke-width': '0.1'
+            });
+
+            const engraveLayer = createSVGElement('g', {
+                id: 'EngraveLayer',
+                stroke: '#0000FF',
+                fill: '#0000FF',
+                'stroke-width': '0.01'
+            });
+
+            // Add outline to cut layer
+            const outline = createSVGElement('rect', {
+                x: 0,
+                y: 0,
+                width: width,
+                height: HEIGHT
+            });
+            cutLayer.appendChild(outline);
+
+            // Add dividers and text to engrave layer
+            const sections = getSections(width);
+            sections.forEach((section, index) => {
+                // Add divider
+                if (index > 0) {
+                    const divider = createSVGElement('line', {
+                        x1: section.x,
+                        y1: 0,
+                        x2: section.x,
+                        y2: HEIGHT,
+                        'stroke-width': DIVIDER_THICKNESS
+                    });
+                    engraveLayer.appendChild(divider);
+                }
+
+                // Add text
+                if (texts[index] && texts[index].trim()) {
+                    const textElement = createSVGElement('text', {
+                        x: section.x + section.width / 2,
+                        y: HEIGHT / 2,
+                        'text-anchor': 'middle',
+                        'dominant-baseline': 'middle',
+                        'font-family': 'Arial, sans-serif',
+                        'font-size': fontSize,
+                        'font-weight': 'bold'
+                    });
+                    textElement.textContent = texts[index];
+                    engraveLayer.appendChild(textElement);
+                }
+            });
+
+            svg.appendChild(cutLayer);
+            svg.appendChild(engraveLayer);
+
+            // Convert to string and download
+            const serializer = new XMLSerializer();
+            let svgString = serializer.serializeToString(svg);
+
+            // Add XML declaration
+            svgString = '<?xml version="1.0" encoding="UTF-8"?>\n' + svgString;
+
+            const blob = new Blob([svgString], { type: 'image/svg+xml' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `gridfinity-label-${labelType}-${Date.now()}.svg`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        // Initialize on load
+        init();
+    </script>
+</body>
+</html>
